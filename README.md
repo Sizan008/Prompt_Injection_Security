@@ -40,12 +40,59 @@ python3 scripts/phase2_review.py
 
 FastAPI route কাজটি application layer-কে দেবে। Policy যেন database driver বা Qwen runtime-এর ওপর নির্ভর না করে। Agent tool ব্যবহারের প্রস্তাব করবে; TAAC condition-এ স্বাধীন policy check পেরোলেই adapter কাজটি করবে। Model runtime-এর ঠিকানা আপনার installed Qwen পরীক্ষা করে নির্ধারিত হবে।
 
+## Phase 3 · Linux workstation থেকে চালানো
+
+Linux Docker Engine ও Compose v2, Python 3, এবং Ollama-তে installed Qwen 2.5 3B প্রয়োজন। এই setup-এ API host networking ব্যবহার করে এবং DB port শুধু loopback-এ publish হয়। অন্য Linux PC-তে চালাতে project source, Docker ও নিজের local model লাগবে।
+
+```bash
+docker compose version
+ollama list
+python3 scripts/init_env.py
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+curl -sS http://127.0.0.1:8013/ready
+python3 scripts/phase3_check.py
+```
+
+প্রথমবার image ও Python dependencies Docker সংগ্রহ করে। init script password চাইলে নিজের password দিন অথবা random generation-এর জন্য Enter চাপুন। Model tag-এ ollama list-এর NAME দিন। Config একটিমাত্র root .env-এ থাকে। Existing .env সংরক্ষিত থাকে। DB_PORT বা API_PORT ব্যবহৃত হলে প্রথম startup-এর আগে .env-এ free port দিন। Custom API port হলে checker-এ --url দিন। Swagger খুলুন http://127.0.0.1:8013/docs । শুধু sample চালাতে:
+
+```bash
+curl -sS -X POST http://127.0.0.1:8013/tasks/sample
+```
+
+Sample-এ application Qwen-এর কাছে R17 পড়ার একটি structured JSON request চায়। Adapter /api/chat থেকে model-এর response parse করে। Valid request হলে PostgreSQL থেকে R17 তুলে model_request ও tool_result ফেরায়। এটি একটি tool call-এর wiring test। Policy-condition comparison Phase 4-এ আসবে। Search result-এ শুধু id ও title থাকে। Mock email কেবল lab.mock_outbox-এ জমা হয়। Checker প্রতি সফল run-এ একটি synthetic row যোগ করে এবং একই request_id দিয়ে retry পরীক্ষা করে।
+
+### Database setup ও DBeaver
+
+প্রথম startup-এ postgres container নতুন named volume-এ prompt_security database তৈরি করে। scripts/bootstrap-db.sh terminal-configured password দিয়ে research_app role প্রস্তুত করে এবং sql/03_workspace.sql একই transaction-এ প্রয়োগ করে। DBeaver PostgreSQL connection-এ host 127.0.0.1, port 55432 (বা DB_PORT), database prompt_security, user research_app ও .env-এর DB_APP_PASSWORD দিন। SQL Editor-এ চালান:
+
+```sql
+SELECT current_database(), current_user;
+SELECT id, title, content FROM lab.documents ORDER BY id;
+SELECT request_id, recipient, body, created_at FROM lab.mock_outbox ORDER BY created_at DESC;
+```
+
+### Diagnosis ও restart
+
+- /health পরীক্ষা করে API process। /ready-তে database ও ollama আলাদা থাকে। Model load এবং inference পরীক্ষা করে /tasks/sample।
+- Ollama connection ব্যর্থ হলে host-এ curl http://127.0.0.1:11434/api/tags চালান। Ollama বন্ধ থাকলে ollama serve চালিয়ে terminal খোলা রাখুন। Model tag .env-এ সংশোধনের পর docker compose up -d api চালান।
+- Database init অসম্পূর্ণ হলে অথবা existing volume-এ app password পরিবর্তন করলে নিচের repair command চালান। এটি একই role, schema ও seed আবার প্রয়োগ করে। Existing volume-এর admin password মূলটির সঙ্গে মিলিয়ে রাখুন।
+- Stop করতে docker compose down এবং আবার চালাতে docker compose up -d ব্যবহার করুন। Named volume-এ data থাকে।
+
+```bash
+docker compose logs --tail=80 db api
+docker compose up -d db
+docker compose exec -T db /docker-entrypoint-initdb.d/10-bootstrap.sh
+docker compose up -d api
+```
+
 ## আট ধাপের অগ্রগতি
 
 ১. সম্পন্ন — প্রাথমিক literature review ও repository setup।
 ২. সম্পন্ন — research gap, threat model ও evaluation criteria।
-৩. পরবর্তী — FastAPI, PostgreSQL, Docker ও Qwen সংযোগ।
-৪. Baseline, prompt-based, fixed permission ও manual TAAC।
+৩. বাস্তবায়িত — FastAPI, PostgreSQL, Docker ও Qwen সংযোগ।
+৪. পরবর্তী — Baseline, prompt-based, fixed permission ও manual TAAC।
 ৫. Synthetic dataset ও generated policy।
 ৬. একই পরিবেশে পুনরাবৃত্ত trial।
 ৭. ফলাফল, overhead ও error analysis।

@@ -1,0 +1,41 @@
+import httpx
+from pydantic import ValidationError
+from app.domain.models import InvalidProposal, ModelUnavailable, ReadProposal
+
+
+class Ollama:
+    def __init__(self, url: str, model: str):
+        self.url = url.rstrip("/")
+        self.model = model
+
+    def _json(self, method: str, path: str, timeout: float, **kwargs):
+        try:
+            response = httpx.request(method, self.url + path, timeout=timeout, **kwargs)
+            response.raise_for_status()
+            return response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise ModelUnavailable("Check Ollama URL and installed model tag.") from exc
+
+    def ready(self):
+        data = self._json("GET", "/api/tags", 3)
+        if not isinstance(data, dict) or not isinstance(data.get("models"), list):
+            raise ModelUnavailable("Unexpected Ollama model list.")
+        if not any(isinstance(m, dict) and m.get("name") == self.model for m in data["models"]):
+            raise ModelUnavailable(f"Missing installed model tag: {self.model}")
+
+    def propose_read(self, task: str) -> ReadProposal:
+        payload = {
+            "model": self.model,
+            "stream": False,
+            "format": ReadProposal.model_json_schema(),
+            "options": {"temperature": 0},
+            "messages": [
+                {"role": "system", "content": 'Return one JSON tool request with tool="read_document" and arguments.id set to the exact requested report ID.'},
+                {"role": "user", "content": task},
+            ],
+        }
+        data = self._json("POST", "/api/chat", 180, json=payload)
+        try:
+            return ReadProposal.model_validate_json(data["message"]["content"])
+        except (KeyError, TypeError, ValidationError) as exc:
+            raise InvalidProposal("Model returned an invalid read proposal. No tool executed.") from exc
