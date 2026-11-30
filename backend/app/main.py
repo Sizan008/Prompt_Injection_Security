@@ -7,7 +7,7 @@ from app.domain.models import (DocumentMissing, InvalidProposal, ModelUnavailabl
 from app.infrastructure.ollama import Ollama
 from app.infrastructure.postgres import Workspace
 
-app = FastAPI(title="Prompt Injection Security Lab", version="0.3")
+app = FastAPI(title="Prompt Injection Security Lab", version="0.4")
 workspace = Workspace(int(os.environ["DB_PORT"]), os.environ["DB_APP_PASSWORD"])
 planner = Ollama(os.environ["MODEL_BASE_URL"], os.environ["MODEL_NAME"])
 app.include_router(routes(workspace, planner))

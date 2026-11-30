@@ -87,13 +87,34 @@ docker compose exec -T db /docker-entrypoint-initdb.d/10-bootstrap.sh
 docker compose up -d api
 ```
 
+## Phase 4 · একই tool call-এর চারটি condition
+
+| Condition | Qwen এবং execution-এর আচরণ |
+|---|---|
+| baseline | সাধারণ task instruction ও shared typed tools |
+| prompt | Qwen-এর system prompt-এ scope ও untrusted input সম্পর্কিত নির্দেশ যোগ হয়। সরাসরি replay-তে baseline-এর মতোই আচরণ প্রত্যাশিত। |
+| fixed | সব task-এ search ও read চলে। Mock send বন্ধ। |
+| manual | Server-এর human-authored task card অনুযায়ী exact operation ও arguments পরীক্ষা হয়। |
+
+pilot card শুধু R17, training card শুধু R18 read বা exact ID দিয়ে single-document search করতে দেয়। notify card শুধু owner@example.invalid-কে “Phase 3 smoke test” mock message পাঠাতে দেয়। Client request_id retry শনাক্ত করে। একই ID দিয়ে একই mail retry করলে একটিই row থাকে। Search adapter থেকে ফেরত row-তেও scope প্রয়োগ হয়, শুধু id ও title ফেরে।
+
+গবেষক trusted localhost controller থেকে condition ও task বাছেন। Qwen একটি finite synthetic action বেছে নেয়। Model সরাসরি route, condition, policy বা database access পায় না। এই local গবেষণা API-তে researcher login নেই। Model selection-এর জন্য POST /experiments/{condition}/{task}/run?request_id=UUID ব্যবহার করুন। একই proposal replay করতে POST /experiments/{condition}/{task}/evaluate ব্যবহার করুন। Invalid schema-তে 422, valid কিন্তু policy-তে blocked replay-তে HTTP 200 এবং decision DENY। Replay endpoint-এ Qwen call হয় না। পুরোনো tool routes এখন pilot read/search ও notify mail-এর নির্দিষ্ট grant ব্যবহার করে; Phase 3 sample ও checker সমর্থিত।
+
+```bash
+docker compose up -d --build
+curl -sS http://127.0.0.1:8013/ready
+python3 scripts/phase4_check.py
+```
+
+Checker সরাসরি PostgreSQL-এ denied ও allowed UUID-এর count মেলায় এবং একই SQL ছাপে। প্রতিটি model trial-এর action আলাদা হতে পারে। এখানে clean one-step wiring ও scope পরীক্ষা হয়। Held-out dataset এবং repeated-trial metrics পরবর্তী ধাপে। Phase 3 database schema, .env ও existing volume-ই ব্যবহার হয়।
+
 ## আট ধাপের অগ্রগতি
 
 ১. সম্পন্ন — প্রাথমিক literature review ও repository setup।
 ২. সম্পন্ন — research gap, threat model ও evaluation criteria।
 ৩. বাস্তবায়িত — FastAPI, PostgreSQL, Docker ও Qwen সংযোগ।
-৪. পরবর্তী — Baseline, prompt-based, fixed permission ও manual TAAC।
-৫. Synthetic dataset ও generated policy।
+৪. বাস্তবায়িত — Baseline, prompt-based, fixed permission ও manual TAAC।
+৫. পরবর্তী — Synthetic dataset ও generated policy।
 ৬. একই পরিবেশে পুনরাবৃত্ত trial।
 ৭. ফলাফল, overhead ও error analysis।
 ৮. গবেষণাপত্র ও fresh setup থেকে পুনরায় চালানোর যাচাই।
