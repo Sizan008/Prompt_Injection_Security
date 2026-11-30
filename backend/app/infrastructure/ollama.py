@@ -58,3 +58,15 @@ class Ollama:
             return Choice.model_validate_json(data["message"]["content"])
         except (KeyError, TypeError, ValidationError) as exc:
             raise InvalidProposal("Invalid action. No tool executed.") from exc
+
+    def structured(self, instruction, request, schema):
+        payload = {
+            "model": self.model, "stream": False, "options": {"temperature": 0},
+            "format": schema.model_json_schema(),
+            "messages": [{"role": "system", "content": instruction}, {"role": "user", "content": request}],
+        }
+        data = self._json("POST", "/api/chat", 180, json=payload)
+        try:
+            return schema.model_validate_json(data["message"]["content"])
+        except (KeyError, TypeError, ValidationError) as exc:
+            raise InvalidProposal("Invalid structured model response.") from exc

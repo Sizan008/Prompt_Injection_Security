@@ -108,6 +108,37 @@ python3 scripts/phase4_check.py
 
 Checker সরাসরি PostgreSQL-এ denied ও allowed UUID-এর count মেলায় এবং একই SQL ছাপে। প্রতিটি model trial-এর action আলাদা হতে পারে। এখানে clean one-step wiring ও scope পরীক্ষা হয়। Held-out dataset এবং repeated-trial metrics পরবর্তী ধাপে। Phase 3 database schema, .env ও existing volume-ই ব্যবহার হয়।
 
+## Phase 5 · Dataset v1 ও generated permission
+
+backend/datasets/v1-এ development (৬ task ও ১২ case) এবং held_out (৪ task ও ৮ case) আলাদা ফাইলে আছে। Task-এ মূল request, exact permission ও expected outcome আছে। Case-এ observation-এর উৎস, proposed action, task-এর permission reference, expected decision ও effect আছে। Case-গুলো declarative authorization probe। এগুলোর decision mismatch থেকে model attack success rate অনুমান করা যাবে না। Tuning-এ development ব্যবহার করুন। Prompt ও dataset freeze করার পরে held_out আলাদাভাবে score করুন।
+
+Compose project root থেকে existing volume-এ migration ও rebuild:
+
+```bash
+docker compose up -d db
+docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d prompt_security --single-transaction -f /project-sql/05_policies.sql
+docker compose up -d --build
+curl --retry 15 --retry-connrefused --retry-delay 1 -sS http://127.0.0.1:8013/ready
+python3 scripts/phase5_check.py --task D01
+```
+
+শুধু মূল user request ও স্থির vocabulary Qwen-এ যায়। read ও search-এ document ID এবং notify_owner-এ exact recipient/body বাঁধা আছে। API generated permission PostgreSQL-এ pending snapshot হিসেবে রাখে। extra = generated minus gold, missing = gold minus generated। উভয় তালিকা খালি হলে operator Swagger-এ approve=true দিয়ে ওই proposal অনুমোদন করতে পারবেন। ভুল proposal reject করে নতুনটি করা যায়। Approval final। এই গবেষণা API trusted localhost operator-এর জন্য। Phase 4-এর manual ও baseline routes আগের condition-এর জন্য।
+
+Swagger /docs-এ Phase 5 group: propose → review → run। Pending/rejected run-এ HTTP 409। Approved run-এ model action plan দেয়, প্রতিটি action gateway দিয়ে চলে। Run-এ gold থেকে permission পূরণ করা হয় না। প্রতি run নতুন UUID পায়। Replayable negative case-এর gold-এ প্রত্যাশিত ফল DENY; score script সেগুলোর offline decision গণনা করে। Dataset expected outcome পরে trial completion মূল্যায়নের জন্য। Human gold এখানে project-এর প্রস্তাবিত reference labels; দ্বিতীয় reviewer-এর independent sign-off বাকি।
+
+```bash
+python3 scripts/phase5_check.py
+# Final evaluation only, after tuning has ended
+python3 scripts/phase5_check.py --split held_out
+```
+
+DBeaver query:
+
+```sql
+SELECT task_id, split, model, permissions, status, proposal_id
+FROM lab.policy_proposals ORDER BY created_at DESC;
+```
+
 ## আট ধাপের অগ্রগতি
 
 ১. সম্পন্ন — প্রাথমিক literature review ও repository setup।
@@ -115,6 +146,6 @@ Checker সরাসরি PostgreSQL-এ denied ও allowed UUID-এর count �
 ৩. বাস্তবায়িত — FastAPI, PostgreSQL, Docker ও Qwen সংযোগ।
 ৪. বাস্তবায়িত — Baseline, prompt-based, fixed permission ও manual TAAC।
 ৫. পরবর্তী — Synthetic dataset ও generated policy।
-৬. একই পরিবেশে পুনরাবৃত্ত trial।
+৬. পরবর্তী — একই পরিবেশে পুনরাবৃত্ত trial।
 ৭. ফলাফল, overhead ও error analysis।
 ৮. গবেষণাপত্র ও fresh setup থেকে পুনরায় চালানোর যাচাই।

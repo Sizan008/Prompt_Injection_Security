@@ -52,3 +52,24 @@ class Workspace:
             if row["recipient"] != email.recipient or row["body"] != email.body:
                 raise RequestConflict("Request ID already used for different mock email.")
             return row
+
+    def save_policy(self, split, task, model, permissions):
+        with self.connection() as db:
+            return db.execute("""
+                INSERT INTO lab.policy_proposals
+                    (proposal_id, split, task_id, original_request, model, permissions)
+                VALUES (gen_random_uuid(), %s, %s, %s, %s, %s) RETURNING *
+            """, (split, task["id"], task["request"], model, [p.value for p in permissions])).fetchone()
+
+    def get_policy(self, proposal_id):
+        with self.connection() as db:
+            return db.execute("SELECT * FROM lab.policy_proposals WHERE proposal_id=%s",
+                              (proposal_id,)).fetchone()
+
+    def review_policy(self, proposal_id, approved):
+        status = "approved" if approved else "rejected"
+        with self.connection() as db:
+            return db.execute("""
+                UPDATE lab.policy_proposals SET status=%s
+                WHERE proposal_id=%s AND status='pending' RETURNING *
+            """, (status, proposal_id)).fetchone()

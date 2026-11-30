@@ -9,5 +9,6 @@ WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'research_app')
 \gexec
 ALTER ROLE research_app PASSWORD :'app_password';
 \i /project-sql/03_workspace.sql
+\i /project-sql/05_policies.sql
 COMMIT;
 SQL
