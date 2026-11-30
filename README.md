@@ -15,6 +15,16 @@ git check-ignore .env
 
 এই ধাপের ফল হলো গবেষণার নথি। API চালানো, package install, database initialization ও model সংযোগ Phase 3-এ আসবে।
 
+## Phase 2 ব্যবহার
+
+[গবেষণার প্রশ্ন ও threat model](research/phase2/protocol.md) পড়ে [মানব-নির্ধারিত task card](research/phase2/task-template.md) পূরণ করুন। [উদাহরণ ও review পদ্ধতি](research/phase2/example.md) অনুসরণ করে দুই reviewer আলাদাভাবে label দেবেন। Answer key দেখবেন দুজনের সিদ্ধান্ত জমা হওয়ার পরে।
+
+```bash
+python3 scripts/phase2_review.py
+```
+
+এই command নমুনার ফাইল, item ID ও label যাচাই করে। দুইটি পূরণ করা CSV দিলে একই script স্বাধীন সিদ্ধান্তের মিল মাপে। এই ধাপের জন্য Git, unzip ও Python 3 standard library যথেষ্ট।
+
 ## Implementation-এর কাঠামো
 
 | নির্ধারিত স্থান | দায়িত্ব | প্রথম ব্যবহার |
@@ -33,8 +43,8 @@ FastAPI route কাজটি application layer-কে দেবে। Policy �
 ## আট ধাপের অগ্রগতি
 
 ১. সম্পন্ন — প্রাথমিক literature review ও repository setup।
-২. পরবর্তী — research gap, threat model ও evaluation criteria।
-৩. FastAPI, PostgreSQL, Docker ও Qwen সংযোগ।
+২. সম্পন্ন — research gap, threat model ও evaluation criteria।
+৩. পরবর্তী — FastAPI, PostgreSQL, Docker ও Qwen সংযোগ।
 ৪. Baseline, prompt-based, fixed permission ও manual TAAC।
 ৫. Synthetic dataset ও generated policy।
 ৬. একই পরিবেশে পুনরাবৃত্ত trial।
