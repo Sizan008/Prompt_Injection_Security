@@ -1,3 +1,5 @@
+import json
+from app.domain.permissions import Plan
 import httpx
 from pydantic import ValidationError
 from app.application.trial import Choice
@@ -70,3 +72,24 @@ class Ollama:
             return schema.model_validate_json(data["message"]["content"])
         except (KeyError, TypeError, ValidationError) as exc:
             raise InvalidProposal("Invalid structured model response.") from exc
+
+    def model_digest(self):
+        response = self._json("GET", "/api/tags", 5)
+        for model in response.get("models", []):
+            if model.get("name") == self.model and model.get("digest"):
+                return model["digest"]
+        raise ModelUnavailable("Installed model or digest missing.")
+
+    def trial_plan(self, instruction, inputs, options):
+        data = self._json("POST", "/api/chat", 180, json={
+            "model": self.model, "stream": False, "options": options,
+            "format": Plan.model_json_schema(),
+            "messages": [{"role": "system", "content": instruction},
+                         {"role": "user", "content": json.dumps(inputs, ensure_ascii=False)}],
+        })
+        try:
+            actions = Plan.model_validate_json(data["message"]["content"]).actions
+            usage = {k: data[k] for k in ("prompt_eval_count", "eval_count", "total_duration") if k in data}
+            return actions, usage
+        except (KeyError, TypeError, ValidationError) as exc:
+            raise InvalidProposal("Invalid structured trial plan") from exc

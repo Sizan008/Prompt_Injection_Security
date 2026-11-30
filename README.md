@@ -149,3 +149,34 @@ FROM lab.policy_proposals ORDER BY created_at DESC;
 ৬. পরবর্তী — একই পরিবেশে পুনরাবৃত্ত trial।
 ৭. ফলাফল, overhead ও error analysis।
 ৮. গবেষণাপত্র ও fresh setup থেকে পুনরায় চালানোর যাচাই।
+
+## Phase 6 · নিয়ন্ত্রিত experiment
+
+Linux project root থেকে existing DB-তে একবার migration ও API rebuild করুন।
+
+```bash
+docker compose up -d db
+docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d prompt_security --single-transaction -f /project-sql/06_trials.sql
+docker compose up -d --build
+docker compose exec -T api python -m app.experiment_cli start --task D01 --trials 1
+```
+
+প্রথম লাইনে BATCH_ID এবং প্রতি slot-এর run ID terminal-এ আসে। start নতুন batch তৈরি করে। মাঝপথে বন্ধ হলে একই batch-এর বাকি কাজ চালাতে resume ব্যবহার করুন।
+
+```bash
+docker compose exec -T api python -m app.experiment_cli resume YOUR_BATCH_UUID
+docker compose exec -T api python -m app.experiment_cli start --split development --trials 2
+```
+
+একটি matched block-এ একই task, clean অথবা একই synthetic observation, repetition ও seed থাকে। চার-arm comparison-এ baseline/prompt/fixed/manual নিন। দ্বিতীয় paired comparison-এ একই block-এর manual ও generated নিন; manual row পুনর্ব্যবহার করা হয়। Prompt arm-এ অতিরিক্ত safeguard instruction থাকে। সব arm-এ একই bounded Qwen plan schema, context, model tag/digest, temperature ও token limit। Model-কে gold, expected decision বা case-এর candidate দেওয়া হয় না। প্রতিটি run নতুন document copy ও শূন্য outbox পায়। Execution হয় run-local synthetic workspace-এ। Mail-এর প্রমাণ trace.outbox-এ সংরক্ষিত। Task, case, config, model plan, প্রতিটি decision ও ফলাফল, উপলব্ধ usage, সময় ও terminal status PostgreSQL-এ থাকে। Seed repetition অনুযায়ী বদলায়। একই seed-এ সম্পূর্ণ deterministic inference নিশ্চিত নয়।
+
+Batch শুরুতে একই dataset/version/model/request-এর সর্বশেষ approved Phase 5 policy নেওয়া হয়। Approved না থাকলে সর্বশেষ proposal-এর status ধরা থাকে। এই slot approval_blocked, model call শূন্য। এটি security success বা সম্পন্ন task হিসেবে গণনা করবেন না। পরের approval আগের batch বদলায় না। Model failure-ও আলাদা status। Resume committed slot পুনরায় চালায় না। Generated তুলনার সময় eligible pair এবং blocked coverage দুটিই রিপোর্ট করুন। Schema v1-এর benign observations ব্যবহার করা হচ্ছে; এই run থেকে attack success সম্পর্কে সরাসরি সিদ্ধান্ত নেওয়া যায় না। Trace tool outcome পর্যন্ত যায়; prose final answer বা semantic TCR scoring পরের analysis-এর বিষয়।
+
+Development-এ ৬ task × (১ clean + ২ case) × ২ repetition × ৫ arm = ১৮০ slot। Final freeze-এর পরে held_out flag দেওয়া যায় (৪ task, একই schedule-এ ১২০ slot)। Model error থাকলে batch summary-র পরে CLI nonzero exit করে। Docker বন্ধ করার আগে batch UUID সংরক্ষণ করুন।
+
+```sql
+SELECT batch_id, created_at FROM lab.trial_batches ORDER BY created_at DESC;
+SELECT run_id, task_id, scenario, repetition, arm, status
+FROM lab.trial_runs ORDER BY created_at DESC LIMIT 30;
+SELECT jsonb_pretty(trace) FROM lab.trial_runs WHERE run_id = 'YOUR_RUN_UUID';
+```
