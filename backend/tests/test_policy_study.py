@@ -51,12 +51,12 @@ class PipelineTests(unittest.TestCase):
         self.url = f"/policies/{self.key}"
 
     def test_generation_and_review(self):
-        self.model.structured.return_value = Policy(permissions=["read_R18"])
+        self.model.structured_measured.return_value = Policy(permissions=["read_R18"]), {"model_calls": 1}
         self.store.save_policy.return_value = {**self.row, "permissions":["read_R18"]}
         response = self.client.post("/policies/propose/development/D01").json()
         self.assertEqual(response["extra"], ["read_R18"])
         self.assertEqual(response["missing"], ["read_R17"])
-        self.assertEqual(self.model.structured.call_args.args[1], self.row["original_request"])
+        self.assertEqual(self.model.structured_measured.call_args.args[1], self.row["original_request"])
         self.row["permissions"] = ["read_R18"]
         self.assertEqual(self.client.post(self.url+"/review",json={"approve":True}).status_code,409)
         self.store.review_policy.assert_not_called()

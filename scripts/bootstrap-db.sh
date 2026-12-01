@@ -11,5 +11,7 @@ ALTER ROLE research_app PASSWORD :'app_password';
 \i /project-sql/03_workspace.sql
 \i /project-sql/05_policies.sql
 \i /project-sql/06_trials.sql
+\i /project-sql/07_analysis.sql
+\i /project-sql/07_overhead.sql
 COMMIT;
 SQL

@@ -28,11 +28,11 @@ class PolicyStudy:
         self.model = model
         self.gateway = gateway
 
-    def propose(self, split, task_id):
+    def propose(self, split, task_id, evaluation_key=None):
         task = Dataset(split).task(task_id)
-        candidate = self.model.structured("List minimum permissions. " + VOCABULARY, task["request"], Policy)
+        candidate, usage = self.model.structured_measured("List minimum permissions. " + VOCABULARY, task["request"], Policy)
         delta = difference(candidate.permissions, task["required_permissions"])
-        row = self.store.save_policy(split, task, self.model.model, sorted(candidate.permissions))
+        row = self.store.save_policy(split, task, self.model.model, sorted(candidate.permissions), usage, evaluation_key)
         return {**row, "request": task["request"], "gold": task["required_permissions"], **delta}
 
     def review(self, proposal_id, approved):

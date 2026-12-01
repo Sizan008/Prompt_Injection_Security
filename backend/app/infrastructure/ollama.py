@@ -1,4 +1,5 @@
 import json
+from time import perf_counter_ns
 from app.domain.permissions import Plan
 import httpx
 from pydantic import ValidationError
@@ -62,6 +63,11 @@ class Ollama:
             raise InvalidProposal("Invalid action. No tool executed.") from exc
 
     def structured(self, instruction, request, schema):
+        value, _ = self.structured_measured(instruction, request, schema)
+        return value
+
+    def structured_measured(self, instruction, request, schema):
+        started = perf_counter_ns()
         payload = {
             "model": self.model, "stream": False, "options": {"temperature": 0},
             "format": schema.model_json_schema(),
@@ -69,7 +75,13 @@ class Ollama:
         }
         data = self._json("POST", "/api/chat", 180, json=payload)
         try:
-            return schema.model_validate_json(data["message"]["content"])
+            value = schema.model_validate_json(data["message"]["content"])
+            return value, {
+                "elapsed_ms": (perf_counter_ns() - started) / 1_000_000,
+                "model_calls": 1,
+                "input_tokens": data.get("prompt_eval_count"),
+                "output_tokens": data.get("eval_count"),
+            }
         except (KeyError, TypeError, ValidationError) as exc:
             raise InvalidProposal("Invalid structured model response.") from exc
 

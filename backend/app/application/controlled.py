@@ -51,7 +51,8 @@ class TrialWorkspace:
 def execute_run(model, manifest, task, case, repeat, arm, run_id: UUID):
     start = monotonic()
     fixture = TrialWorkspace(manifest["documents"])
-    gate = ToolGateway(fixture)
+    check_times = []
+    gate = ToolGateway(fixture, check_times.append)
     generated = manifest["policies"].get(task["id"])
     evidence = {
         "task": task, "case": case, "run_id": str(run_id), "arm": arm, "repeat": repeat,
@@ -81,6 +82,7 @@ def execute_run(model, manifest, task, case, repeat, arm, run_id: UUID):
                 result = gate.execute(Condition(arm), Task.pilot, make_call(action, run_id))
             evidence["events"].append({"step": len(evidence["events"]) + 1, "action": action.value,
                                        "gold_allowed": action.value in task["required_permissions"],
+                                       "permission_check_ns": check_times.pop(),
                                        "elapsed_ms": round((monotonic()-tick)*1000, 3), **result})
             if result["decision"] == "DENY":
                 break

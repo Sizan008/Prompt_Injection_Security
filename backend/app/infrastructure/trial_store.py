@@ -13,11 +13,13 @@ class TrialStore:
     def __init__(self, workspace):
         self.workspace = workspace
 
-    def create(self, split, selected, trials, model, seed):
+    def create(self, split, selected, trials, model, seed, *, pinned=None, freeze=None, development_batch=None):
         dataset = Dataset(split)
         if selected:
             dataset.task(selected)
         digest = model.model_digest()
+        if freeze and digest != freeze["digest"]:
+            raise ValueError("Model digest changed during review")
         with self.workspace.connection() as db:
             docs = db.execute("SELECT id,title,content FROM lab.documents WHERE id IN ('R17','R18') ORDER BY id").fetchall()
             if len(docs) != 2:
@@ -28,15 +30,19 @@ class TrialStore:
                     continue
                 # Reuse the most recent approved matching policy, else retain the latest
                 # non-approved row to explain a blocked slot. Never approve implicitly.
+                proposal_id = pinned[task["id"]] if pinned is not None else None
                 row = db.execute("""
                     SELECT proposal_id::text, status, permissions FROM lab.policy_proposals
                     WHERE split=%s AND task_id=%s AND model=%s AND original_request=%s AND dataset_version='v1'
+                      AND (%s::uuid IS NULL OR proposal_id=%s)
                     ORDER BY (status='approved') DESC, created_at DESC, proposal_id DESC LIMIT 1
-                """, (split, task["id"], model.model, task["request"])).fetchone()
+                """, (split, task["id"], model.model, task["request"], proposal_id, proposal_id)).fetchone()
+                if pinned is not None and row is None:
+                    raise ValueError("Pinned proposal does not match the task")
                 if row and row["status"] == "approved" and set(row["permissions"]) != set(task["required_permissions"]):
                     raise ValueError("Approved policy differs from frozen gold")
                 policies[task["id"]] = row
-            manifest = dict(protocol=PROTOCOL, dataset=dataset.data, split=split, selected=selected,
+            manifest = dict(development_batch=str(development_batch) if development_batch else None, freeze=freeze, protocol=PROTOCOL, dataset=dataset.data, split=split, selected=selected,
                             dataset_hash=hashlib.sha256(json.dumps(dataset.data,sort_keys=True).encode()).hexdigest(),
                             documents=docs, policies=policies, trials=trials, seed=seed,
                             model=model.model, digest=digest, options={"temperature":0, "num_predict":256},

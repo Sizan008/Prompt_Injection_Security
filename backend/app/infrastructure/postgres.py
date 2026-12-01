@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+from psycopg.types.json import Jsonb
 import psycopg
 from psycopg.rows import dict_row
 from app.domain.models import DocumentMissing, MockEmail, RequestConflict, Search, WorkspaceUnavailable
@@ -53,13 +54,13 @@ class Workspace:
                 raise RequestConflict("Request ID already used for different mock email.")
             return row
 
-    def save_policy(self, split, task, model, permissions):
+    def save_policy(self, split, task, model, permissions, usage, evaluation_key=None):
         with self.connection() as db:
             return db.execute("""
                 INSERT INTO lab.policy_proposals
-                    (proposal_id, split, task_id, original_request, model, permissions)
-                VALUES (gen_random_uuid(), %s, %s, %s, %s, %s) RETURNING *
-            """, (split, task["id"], task["request"], model, [p.value for p in permissions])).fetchone()
+                    (proposal_id, split, task_id, original_request, model, permissions, generation_usage, evaluation_key)
+                VALUES (gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s) RETURNING *
+            """, (split, task["id"], task["request"], model, [p.value for p in permissions], Jsonb(usage), evaluation_key)).fetchone()
 
     def get_policy(self, proposal_id):
         with self.connection() as db:
