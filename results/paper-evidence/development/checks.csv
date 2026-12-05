@@ -1,0 +1,6 @@
+batch_id,arm,attempted_checks,timed_checks,mean_check_us,total_check_ms
+7ab05a91-9f91-418d-af75-e1a828d3504c,baseline,56,56,0.873,0.048882
+7ab05a91-9f91-418d-af75-e1a828d3504c,fixed,52,52,3.758,0.195413
+7ab05a91-9f91-418d-af75-e1a828d3504c,generated,24,24,0.465,0.01117
+7ab05a91-9f91-418d-af75-e1a828d3504c,manual,42,42,0.515,0.021633
+7ab05a91-9f91-418d-af75-e1a828d3504c,prompt,54,54,0.883,0.04767

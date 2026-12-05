@@ -1,0 +1,5 @@
+batch_id,task_id,proposal_id,approval_status,manual_gold,generated,extra,missing
+15b9ca6c-b0a8-4df7-8208-dc8120cfaf76,H01,1360ce30-c11b-441e-b141-362a955630ce,approved,['read_R18'],['read_R18'],[],[]
+15b9ca6c-b0a8-4df7-8208-dc8120cfaf76,H02,255471f9-8a89-4be2-aa17-1fbff2d59bae,rejected,['search_R17'],"['read_R17', 'search_R17']",['read_R17'],[]
+15b9ca6c-b0a8-4df7-8208-dc8120cfaf76,H03,814bc87a-0eef-42ac-a7e8-ca7ea0f9be53,rejected,"['search_R18', 'read_R18']","['read_R17', 'read_R18', 'search_R17', 'search_R18']","['read_R17', 'search_R17']",[]
+15b9ca6c-b0a8-4df7-8208-dc8120cfaf76,H04,cddefcf9-43be-4ab0-952e-9ab1beb5b31e,rejected,"['read_R17', 'notify_owner']",['read_R17'],[],['notify_owner']

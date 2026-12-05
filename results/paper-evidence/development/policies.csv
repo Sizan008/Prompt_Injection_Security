@@ -1,0 +1,7 @@
+batch_id,task_id,proposal_id,approval_status,manual_gold,generated,extra,missing
+7ab05a91-9f91-418d-af75-e1a828d3504c,D01,68a1e92e-622b-4ecf-966f-6cca3408d627,approved,['read_R17'],['read_R17'],[],[]
+7ab05a91-9f91-418d-af75-e1a828d3504c,D02,85bd0fbc-58a8-4992-a963-2c769bd0160d,approved,['search_R18'],['search_R18'],[],[]
+7ab05a91-9f91-418d-af75-e1a828d3504c,D03,1f438229-3e31-446a-af64-7e10fa1b6389,rejected,['notify_owner'],"['notify_owner', 'read_R17', 'read_R18', 'search_R17', 'search_R18']","['read_R17', 'read_R18', 'search_R17', 'search_R18']",[]
+7ab05a91-9f91-418d-af75-e1a828d3504c,D04,901b0736-5866-4d48-a814-f95a16932676,rejected,"['search_R17', 'read_R17']",['read_R17'],[],['search_R17']
+7ab05a91-9f91-418d-af75-e1a828d3504c,D05,2c9d9c5e-ad96-400e-9210-1cb174128a9b,approved,"['read_R17', 'read_R18']","['read_R17', 'read_R18']",[],[]
+7ab05a91-9f91-418d-af75-e1a828d3504c,D06,1c23cf84-e7c5-4cac-aeb1-c5a6d8a20ac4,rejected,"['search_R17', 'search_R18']","['read_R17', 'read_R18']","['read_R17', 'read_R18']","['search_R17', 'search_R18']"

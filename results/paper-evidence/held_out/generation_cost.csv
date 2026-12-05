@@ -1,0 +1,5 @@
+batch_id,task_id,proposal_id,approval_status,finished_runs,generation_ms,generation_calls,input_tokens,output_tokens,setup_ms_per_run,setup_tokens_per_run
+15b9ca6c-b0a8-4df7-8208-dc8120cfaf76,H01,1360ce30-c11b-441e-b141-362a955630ce,approved,6,3882.655921,1,81,17,647.1093,16.3333
+15b9ca6c-b0a8-4df7-8208-dc8120cfaf76,H02,255471f9-8a89-4be2-aa17-1fbff2d59bae,rejected,0,447.947511,1,77,25,,
+15b9ca6c-b0a8-4df7-8208-dc8120cfaf76,H03,814bc87a-0eef-42ac-a7e8-ca7ea0f9be53,rejected,0,608.922416,1,80,38,,
+15b9ca6c-b0a8-4df7-8208-dc8120cfaf76,H04,cddefcf9-43be-4ab0-952e-9ab1beb5b31e,rejected,0,371.024641,1,90,18,,

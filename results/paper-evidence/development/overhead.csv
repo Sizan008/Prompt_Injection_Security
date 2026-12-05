@@ -1,0 +1,6 @@
+batch_id,arm,reference_arm,pairs,extra_ms_per_run,latency_delta_pct,extra_calls,input_pairs,extra_input_tokens,output_pairs,extra_output_tokens,extra_input_per_run,extra_output_per_run
+7ab05a91-9f91-418d-af75-e1a828d3504c,fixed,baseline,36,-5.1509,-1.93,0,36,0,36,-28,0.0,-0.778
+7ab05a91-9f91-418d-af75-e1a828d3504c,generated,baseline,18,-0.2241,-0.08,0,18,0,18,7,0.0,0.389
+7ab05a91-9f91-418d-af75-e1a828d3504c,generated,manual,18,-0.2833,-0.11,0,18,0,18,0,0.0,0.0
+7ab05a91-9f91-418d-af75-e1a828d3504c,manual,baseline,36,-10.5105,-3.94,0,36,0,36,-14,0.0,-0.389
+7ab05a91-9f91-418d-af75-e1a828d3504c,prompt,baseline,36,28.3849,10.65,0,36,648,36,36,18.0,1.0
